@@ -568,3 +568,23 @@
   font-size: 11px;
   width: auto;
 }
+
+/* Spell mappings (Export / Import) settings menu */
+.spell-launcher-library .lib-shell {
+  padding: 8px;
+}
+.spell-launcher-library .lib-hint {
+  color: #999;
+  font-size: 12px;
+}
+.spell-launcher-library .lib-warning {
+  padding: 6px 8px;
+  border: 1px solid #b85;
+  background: rgba(120, 80, 30, 0.35);
+  border-radius: 3px;
+}
+.spell-launcher-library .lib-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}

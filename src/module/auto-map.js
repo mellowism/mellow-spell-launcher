@@ -1,4 +1,4 @@
-import { MODULE_ID, setSpellMapping, getSpellLibrary } from './settings.js';
+import { MODULE_ID, updateSpellMappings, getSpellLibrary, log } from './settings.js';
 import { findFallbackPath } from './fallback.js';
 
 /**
@@ -22,7 +22,7 @@ export function inferKindFromSpell(item) {
   // that don't follow dnd5e metadata cleanly (Misty Step = self target +
   // movement, but visually we want teleport-kind).
   if (NAME_KIND_OVERRIDES[name]) {
-    console.log(`[${MODULE_ID}] inferKind`, { name: item?.name, source: 'name-override', resolved: NAME_KIND_OVERRIDES[name] });
+    log('inferKind', { name: item?.name, source: 'name-override', resolved: NAME_KIND_OVERRIDES[name] });
     return NAME_KIND_OVERRIDES[name];
   }
 
@@ -40,7 +40,7 @@ export function inferKindFromSpell(item) {
   ).toLowerCase();
   const targetType = templateType || affectsType;
 
-  console.log(`[${MODULE_ID}] inferKind`, {
+  log('inferKind', {
     name: item?.name,
     templateType,
     affectsType,
@@ -138,9 +138,8 @@ const NAME_KIND_OVERRIDES = {
   "bestow curse": 'marker',
   "faerie fire": 'marker',
   "bane": 'marker',
-  // Hunter's Mark: AA's canonical is target-anchored (marks the quarry).
-  // The "pulse on caster" Carl observed was likely from his Autorec config
-  // (playOn: source) or no target selected at cast — not AA's default.
+  // Hunter's Mark marks the quarry, so it is anchored on the target, not
+  // the caster (Automated Animations does the same by default).
   "hunter's mark": 'marker',
   // Bless: AA's free DB ships intro + loop variants; type=static with
   // playOn determined by Autorec. We use melee for the typical "burst on
@@ -204,7 +203,7 @@ export function findJB2APath(spellName, kindHint = null) {
   if (!allCandidates.length) return null;
 
   // Diagnostic — see what JB2A actually has for this spell name
-  console.log(`[${MODULE_ID}] findJB2APath candidates`, {
+  log('findJB2APath candidates', {
     spell: spellName,
     kind: kindHint,
     candidates: allCandidates
@@ -236,7 +235,7 @@ export function findJB2APath(spellName, kindHint = null) {
   }
 
   const chosen = pool.sort((a, b) => a.length - b.length)[0];
-  console.log(`[${MODULE_ID}] findJB2APath`, {
+  log('findJB2APath', {
     spell: spellName,
     kind: kindHint,
     chosen,
@@ -264,6 +263,7 @@ export async function autoMapActorSpells(actor) {
 
   const seen = new Set();
   const results = { mapped: [], skipped: [] };
+  const changes = {};
 
   for (const item of spells) {
     if (!item?.name || seen.has(item.name)) continue;
@@ -279,10 +279,12 @@ export async function autoMapActorSpells(actor) {
       continue;
     }
     if (existing && existing.file === detected.file && existing.kind === detected.kind) continue;
-    await setSpellMapping(item.name, detected);
+    changes[item.name] = detected;
     results.mapped.push({ name: item.name, ...detected });
   }
 
+  // One save for the whole actor, not one per spell.
+  if (results.mapped.length && !(await updateSpellMappings(changes))) results.mapped = [];
   return results;
 }
 

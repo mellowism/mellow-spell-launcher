@@ -1,13 +1,8 @@
-import { MODULE_ID } from './settings.js';
+import { log } from './settings.js';
 import { resolveSoundUrl } from './sound.js';
+import { escapeHtml } from './util.js';
 
 const MAX_RESULTS = 150;
-
-function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[c]);
-}
 
 /**
  * All pickable Sequencer paths. Range entries are stored per distance
@@ -171,7 +166,7 @@ export class AssetPicker extends foundry.applications.api.ApplicationV2 {
       ui.notifications.warn(`Pick ${this._mode === 'sound' ? 'a sound' : 'an animation'} first.`);
       return;
     }
-    console.log(`[${MODULE_ID}] asset picked`, this._selected);
+    log('asset picked', this._selected);
     this._onPick?.(this._selected);
     await this.close();
   }

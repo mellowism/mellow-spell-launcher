@@ -1,4 +1,5 @@
 import { MODULE_ID } from './settings.js';
+import { escapeHtml } from './util.js';
 import { playPersistentAt, snapAreaToGrid } from './cast.js';
 
 // Effects cast before the rename (0.8.x) carry the old id; list them too so they can be removed.
@@ -96,8 +97,8 @@ export class ManageEffectsDialog extends foundry.applications.api.ApplicationV2 
       return `<div class="mfx-empty">No persistent spell effects on this scene.</div>`;
     }
     const rows = this._effects.map((e, i) => {
-      const safeSpell = String(e.spellName).replace(/"/g, '&quot;');
-      const safeLoc = String(e.locationLabel).replace(/"/g, '&quot;');
+      const safeSpell = escapeHtml(e.spellName);
+      const safeLoc = escapeHtml(e.locationLabel);
       return `<div class="mfx-row" data-index="${i}">
         <div class="mfx-name">${safeSpell}</div>
         <div class="mfx-loc">${safeLoc}</div>

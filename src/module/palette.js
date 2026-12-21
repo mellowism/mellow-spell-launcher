@@ -1,4 +1,5 @@
-import { MODULE_ID, getSpellLibrary } from './settings.js';
+import { MODULE_ID, getSpellLibrary, log } from './settings.js';
+import { escapeHtml, tooltipAttr } from './util.js';
 import { castSpell } from './cast.js';
 import { openConfigureDialog } from './configure-dialog.js';
 import { effectiveSpellLevel, isPactMagic } from './dnd5e-compat.js';
@@ -97,7 +98,7 @@ export class SpellPalette extends foundry.applications.api.ApplicationV2 {
     try {
       const result = await autoMapActorSpells(actor);
       if (result.mapped.length > 0) {
-        console.log(`[${MODULE_ID}] auto-map on open: +${result.mapped.length} mapped, ${result.skipped.length} skipped`, result);
+        log(`auto-map on open: +${result.mapped.length} mapped, ${result.skipped.length} skipped`, result);
         // Rebuild data with new library state
         this._data = buildActorSpellList(this._token);
       }
@@ -114,7 +115,7 @@ export class SpellPalette extends foundry.applications.api.ApplicationV2 {
   async _renderHTML() {
     if (!this._data.groups.length) {
       const msg = this._data.actorName
-        ? `<div class="palette-empty">${this._data.actorName} has no spell items.</div>`
+        ? `<div class="palette-empty">${escapeHtml(this._data.actorName)} has no spell items.</div>`
         : `<div class="palette-empty">No token selected.</div>`;
       return msg;
     }
@@ -123,7 +124,7 @@ export class SpellPalette extends foundry.applications.api.ApplicationV2 {
     const unmappedHtml = unmappedCount > 0
       ? `<span class="palette-unmapped" data-tooltip="Click or right-click a grey spell to configure it">${unmappedCount} unmapped</span>`
       : '';
-    const query = (this._query ?? '').replace(/"/g, '&quot;');
+    const query = escapeHtml(this._query ?? '');
     const headerHtml = `<div class="palette-header">
       <input type="search" class="palette-search" placeholder="Search spells… (Enter casts a single match)" value="${query}" autocomplete="off" />
       ${unmappedHtml}
@@ -136,17 +137,18 @@ export class SpellPalette extends foundry.applications.api.ApplicationV2 {
 
     const groupsHtml = this._data.groups.map(group => {
       const cells = group.spells.map(s => {
-        const safeName = (s.name ?? '').replace(/"/g, '&quot;');
+        const name = s.name ?? '';
+        const safeName = escapeHtml(name);
         const tooltip = !s.mapped
-          ? `${safeName} — click to configure`
-          : s.guess ? `${safeName} — generic animation, right-click to change` : safeName;
+          ? `${name} — click to configure`
+          : s.guess ? `${name} — generic animation, right-click to change` : name;
         const cls = s.mapped ? `spell-icon mapped${s.guess ? ' guess' : ''}` : 'spell-icon unmapped';
-        return `<button type="button" class="${cls}" data-spell-name="${safeName}" data-mapped="${s.mapped}" data-tooltip="${tooltip}">
-          <img src="${s.icon}" alt="${safeName}" onerror="this.src='icons/svg/mystery-man.svg'" />
+        return `<button type="button" class="${cls}" data-spell-name="${safeName}" data-mapped="${s.mapped}" data-tooltip="${tooltipAttr(tooltip)}">
+          <img src="${escapeHtml(s.icon)}" alt="${safeName}" onerror="this.src='icons/svg/mystery-man.svg'" />
         </button>`;
       }).join('');
       return `<div class="palette-group">
-        <div class="group-label">${group.label}</div>
+        <div class="group-label">${escapeHtml(group.label)}</div>
         <div class="group-row">${cells}</div>
       </div>`;
     }).join('');
@@ -239,7 +241,7 @@ export class SpellPalette extends foundry.applications.api.ApplicationV2 {
 }
 
 export async function togglePalette({ position, token } = {}) {
-  console.log(`[${MODULE_ID}] togglePalette`, { position, token: token?.id, hadInstance: !!_instance?.rendered });
+  log('togglePalette', { position, token: token?.id, hadInstance: !!_instance?.rendered });
   if (_instance?.rendered) {
     await _instance.close();
     _instance = null;

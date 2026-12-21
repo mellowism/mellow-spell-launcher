@@ -1,4 +1,4 @@
-import { MODULE_ID, SETTINGS } from './settings.js';
+import { MODULE_ID, SETTINGS, log } from './settings.js';
 import { spellElement } from './fallback.js';
 
 /**
@@ -160,8 +160,8 @@ async function playOne(url, delayMs = 0) {
   if (!url) return;
   const seq = new Sequence();
   const section = seq.sound().file(url).volume(VOLUME);
-  // Play on Foundry's interface channel (the 💥 channel), so the TV's
-  // effects volume applies. Older Sequencer versions lack this method.
+  // Play on Foundry's interface channel, so the client's Interface volume
+  // slider applies. Older Sequencer versions lack this method.
   if (typeof section.audioChannel === 'function') section.audioChannel('interface');
   if (delayMs) section.delay(delayMs);
   await seq.play();
@@ -180,7 +180,7 @@ export function playSpellSounds(spellName, spell, item, opts = {}) {
   const distance = opts.distance ?? 30;
   const castUrl = resolveSoundUrl(cast, distance);
   const impactUrl = resolveSoundUrl(impact, distance);
-  console.log(`[${MODULE_ID}] spell sounds`, { spell: spellName, cast, castUrl, impact, impactUrl });
+  log('spell sounds', { spell: spellName, cast, castUrl, impact, impactUrl });
   playOne(castUrl).catch(e => console.warn(`[${MODULE_ID}] cast sound failed`, e));
   playOne(impactUrl, IMPACT_DELAY_MS).catch(e => console.warn(`[${MODULE_ID}] impact sound failed`, e));
 }

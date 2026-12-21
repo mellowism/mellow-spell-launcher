@@ -1,4 +1,4 @@
-import { MODULE_ID, SETTINGS } from './settings.js';
+import { MODULE_ID, SETTINGS, MIGRATED_SETTINGS, log } from './settings.js';
 
 /**
  * Until 0.8.4 this module was "Foundry Spell Launcher" (id foundry-spell-launcher).
@@ -14,7 +14,7 @@ export async function migrateFromOldId() {
   const world = game.settings.storage.get('world');
   if (!world?.getSetting) return;
   let moved = 0;
-  for (const key of Object.values(SETTINGS)) {
+  for (const key of MIGRATED_SETTINGS) {
     const oldDoc = world.getSetting(`${OLD_ID}.${key}`);
     if (!oldDoc || oldDoc.value === null || oldDoc.value === undefined) continue;
     if (world.getSetting(`${MODULE_ID}.${key}`)) continue;
@@ -24,7 +24,7 @@ export async function migrateFromOldId() {
     moved++;
   }
   if (moved) {
-    console.log(`[${MODULE_ID}] copied ${moved} setting(s) from ${OLD_ID}`);
+    log(`copied ${moved} setting(s) from ${OLD_ID}`);
     ui.notifications.info(`Mellow Spell Launcher: settings copied from the old Foundry Spell Launcher.`);
   }
 }

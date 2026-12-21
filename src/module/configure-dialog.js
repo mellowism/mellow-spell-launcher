@@ -1,4 +1,5 @@
-import { MODULE_ID, SPELL_KINDS, setSpellMapping, removeSpellMapping, getSpellLibrary } from './settings.js';
+import { SPELL_KINDS, setSpellMapping, removeSpellMapping, getSpellLibrary, log } from './settings.js';
+import { escapeHtml } from './util.js';
 import { inferKindFromSpell, findJB2APath, findSpellItem, detectMapping } from './auto-map.js';
 import { fallbackCandidates, pathExists } from './fallback.js';
 import { openAssetPicker } from './asset-picker.js';
@@ -40,7 +41,7 @@ export class SpellConfigureDialog extends foundry.applications.api.ApplicationV2
       const sel = k === this._currentKind ? ' selected' : '';
       return `<option value="${k}"${sel}>${k}</option>`;
     }).join('');
-    const file = this._currentFile.replace(/"/g, '&quot;');
+    const file = escapeHtml(this._currentFile);
     const persistOptions = [
       ['auto', 'Auto — from the spell\'s duration'],
       ['true', 'Yes — stays until removed'],
@@ -53,7 +54,7 @@ export class SpellConfigureDialog extends foundry.applications.api.ApplicationV2
     return `
       <div class="cfg-row">
         <label>Spell name</label>
-        <div class="cfg-readonly">${this._spellName}</div>
+        <div class="cfg-readonly">${escapeHtml(this._spellName)}</div>
       </div>
       ${hasActor ? `
       <div class="cfg-row cfg-autodetect">
@@ -94,7 +95,7 @@ export class SpellConfigureDialog extends foundry.applications.api.ApplicationV2
       <div class="cfg-row">
         <label for="cfg-sound">Sound</label>
         <div class="cfg-file-row">
-          <input id="cfg-sound" type="text" name="sound" value="${this._currentSound.replace(/"/g, '&quot;')}" placeholder="auto" />
+          <input id="cfg-sound" type="text" name="sound" value="${escapeHtml(this._currentSound)}" placeholder="auto" />
           <button type="button" class="cfg-pick-sound"><i class="fas fa-volume-up"></i> Choose…</button>
         </div>
         <div class="cfg-hint">
@@ -198,7 +199,7 @@ export class SpellConfigureDialog extends foundry.applications.api.ApplicationV2
     content.querySelector('.cfg-cancel')?.addEventListener('click', () => this.close());
 
     content.querySelector('.cfg-delete')?.addEventListener('click', async () => {
-      await removeSpellMapping(this._spellName);
+      if (!(await removeSpellMapping(this._spellName))) return;
       ui.notifications.info(`Removed mapping for ${this._spellName}`);
       await this.close();
       this._onSaved?.();
@@ -207,7 +208,7 @@ export class SpellConfigureDialog extends foundry.applications.api.ApplicationV2
     content.querySelector('.cfg-save')?.addEventListener('click', async () => {
       const kind = content.querySelector('#cfg-kind')?.value?.trim();
       const file = content.querySelector('#cfg-file')?.value?.trim();
-      console.log(`[${MODULE_ID}] saving mapping`, { spell: this._spellName, kind, file });
+      log('saving mapping', { spell: this._spellName, kind, file });
       if (!kind || !SPELL_KINDS.includes(kind)) {
         ui.notifications.warn(`Invalid kind. Pick one of: ${SPELL_KINDS.join(', ')}`);
         return;
@@ -221,7 +222,7 @@ export class SpellConfigureDialog extends foundry.applications.api.ApplicationV2
       if (['marker', 'self'].includes(kind) && persistRaw !== 'auto') mapping.persist = persistRaw === 'true';
       const sound = content.querySelector('#cfg-sound')?.value?.trim();
       if (sound) mapping.sound = sound;
-      await setSpellMapping(this._spellName, mapping);
+      if (!(await setSpellMapping(this._spellName, mapping))) return;
       ui.notifications.info(`Saved ${this._spellName} as kind=${kind}`);
       await this.close();
       this._onSaved?.();
