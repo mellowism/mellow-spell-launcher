@@ -1,6 +1,7 @@
 import { MODULE_ID } from './settings.js';
 import { escapeHtml } from './util.js';
 import { playPersistentAt, snapAreaToGrid } from './cast.js';
+import { pickTarget } from './target-picker.js';
 
 // Effects cast before the rename (0.8.x) carry the old id; list them too so they can be removed.
 const PERSIST_PREFIXES = [`${MODULE_ID}::`, 'foundry-spell-launcher::'];
@@ -45,8 +46,8 @@ async function endEffectByName(name) {
 }
 
 /**
- * Move a location-anchored effect (Moonbeam, Entangle): pick a new spot
- * with the crosshair, end the old effect and replay it there at the same
+ * Move a location-anchored effect (Moonbeam, Entangle): click a new spot
+ * on the canvas, end the old effect and replay it there at the same
  * size. Token-attached effects follow their token and are never moved.
  */
 async function moveEffect(eff) {
@@ -56,9 +57,9 @@ async function moveEffect(eff) {
   }
   let target;
   try {
-    target = await Sequencer.Crosshair.show({ icon: { texture: 'icons/svg/target.svg' } });
+    target = await pickTarget();
   } catch (e) {
-    console.error(`[${MODULE_ID}] move crosshair error`, e);
+    console.error(`[${MODULE_ID}] picking a new spot failed`, e);
     return false;
   }
   if (!target) return false;
