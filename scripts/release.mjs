@@ -57,7 +57,8 @@ const notesFile = './release-notes-tmp.md';
 import('node:fs').then(fs => {
   fs.writeFileSync(notesFile, versionSection);
   try {
-    run(`gh release create ${tag} mellow-spell-launcher.zip --title "${tag}" --notes-file ${notesFile}`);
+    // module.json is uploaded too: the manifest URL points at releases/latest/download/module.json.
+    run(`gh release create ${tag} mellow-spell-launcher.zip module.json --title "${tag}" --notes-file ${notesFile}`);
   } finally {
     fs.unlinkSync(notesFile);
   }
